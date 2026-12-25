@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: bare-url-summary
+expected_outcome: |
+  A short summary of the video with timestamped key moments, based on its captions, saying whether frames were inspected.
