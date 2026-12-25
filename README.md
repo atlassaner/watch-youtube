@@ -1,7 +1,7 @@
 <h1 align="center">watch-youtube</h1>
 
 <p align="center">
-  <strong>Ask Claude Code about any YouTube video, and get an answer with timestamps you can check.<br>Or search YouTube and TikTok by keyword, and get a spreadsheet.</strong>
+  <strong>Ask Claude Code about a YouTube video, a TikTok or a video file, and get an answer with timestamps you can check.<br>Or search YouTube and TikTok by keyword, and get a spreadsheet.</strong>
 </p>
 
 <p align="center">
@@ -42,6 +42,8 @@ That is a real answer from the tests below, shortened. The video is [3Blue1Brown
 More things to try:
 
 - Paste a link by itself for a short summary with key moments.
+- `what's on the slides in "C:\Videos\team meeting.mp4"?`
+- Paste a public TikTok link and ask what it recommends.
 - `what settings does he change in this tutorial, and to what?`
 - `does she ever mention pricing? quote it with the time`
 
@@ -117,7 +119,7 @@ You can also run the script by itself, from `skills/watch-youtube/scripts/`:
 
 ```
 python yt.py check                      # what's missing, and how to install it
-python yt.py get URL                    # title, chapters, transcript
+python yt.py get URL_OR_FILE            # title, chapters, transcript
 python yt.py text ID 3:35 4:30          # one section, line by line
 python yt.py frames ID 3:48 4:06 4:16   # labelled frames in one image
 python yt.py transcribe ID              # for videos without captions
@@ -152,8 +154,9 @@ The figures with the skill are from the current version. An earlier round passed
 - **The platforms aren't directly comparable.** Views and engagement may be counted differently, and TikTok results may be personalized to your account.
 - **TikTok always shows something.** For a nonsense keyword it returned unrelated videos instead of "no results". Claude is told to check that titles fit.
 - **TikTok can change its site at any time,** which would break that part of the search until it's updated. Logged out, it showed a CAPTCHA instead of results.
-- **TikTok videos can be found, not watched.** Transcripts and frames are for YouTube only.
-- **Public videos only.** Private, age-restricted and region-locked videos usually fail, and it won't use your browser login without asking.
+- **Public TikToks can be watched without logging in,** but TikTok may block a download at any time, and its terms may not allow it. Tested on two videos: clear speech transcribed well, quiet speech came out garbled, and Claude checks it against the frames.
+- **Local files stay where they are.** They aren't copied, changed or uploaded, but the transcript and frames Claude reads become part of your conversation.
+- **Public videos only.** Online videos that are private, age-restricted or region-locked usually fail, and it won't use your browser login without asking.
 - **Tested on Windows only.** macOS and Linux should work, but haven't been tried.
 
 ## License

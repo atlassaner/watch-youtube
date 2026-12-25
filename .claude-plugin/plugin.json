@@ -1,7 +1,7 @@
 {
   "name": "watch-youtube",
-  "version": "1.1.0",
-  "description": "Ask about any YouTube video: Claude reads the transcript and looks at the frames that matter, with timestamps. Also searches YouTube and TikTok by keyword into a spreadsheet.",
+  "version": "1.2.0",
+  "description": "Ask about a YouTube video, a TikTok or a video file: Claude reads the transcript and looks at the frames that matter, with timestamps. Also searches YouTube and TikTok by keyword into a spreadsheet.",
   "author": { "name": "atlassaner", "url": "https://github.com/atlassaner" },
   "repository": "https://github.com/atlassaner/watch-youtube",
   "license": "MIT",

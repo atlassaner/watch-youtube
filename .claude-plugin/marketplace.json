@@ -1,13 +1,13 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "watch-youtube",
-  "description": "Ask about any YouTube video in Claude Code, and search YouTube and TikTok.",
+  "description": "Ask about YouTube videos, TikToks and video files in Claude Code, and search YouTube and TikTok.",
   "owner": { "name": "atlassaner", "url": "https://github.com/atlassaner" },
   "plugins": [
     {
       "name": "watch-youtube",
       "source": "./",
-      "description": "Ask about any YouTube video: Claude reads the transcript and looks at the frames that matter, with timestamps. Also searches YouTube and TikTok by keyword into a spreadsheet.",
+      "description": "Ask about a YouTube video, a TikTok or a video file: Claude reads the transcript and looks at the frames that matter, with timestamps. Also searches YouTube and TikTok by keyword into a spreadsheet.",
       "category": "productivity",
       "license": "MIT"
     }
