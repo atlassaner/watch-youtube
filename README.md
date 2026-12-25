@@ -1,6 +1,16 @@
-# watch-youtube
+<h1 align="center">watch-youtube</h1>
 
-**Ask Claude Code about any YouTube video, and get an answer with timestamps you can check. Or search YouTube and TikTok by keyword, and get a spreadsheet.**
+<p align="center">
+  <strong>Ask Claude Code about any YouTube video, and get an answer with timestamps you can check.<br>Or search YouTube and TikTok by keyword, and get a spreadsheet.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/atlassaner/watch-youtube/stargazers"><img src="https://img.shields.io/github/stars/atlassaner/watch-youtube?style=flat-square&color=111111&label=stars" alt="Stars"></a>
+  <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fatlassaner%2Fwatch-youtube%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&prefix=v&label=version&style=flat-square&color=111111" alt="Version"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/works%20with-Claude%20Code-111111?style=flat-square" alt="Works with Claude Code"></a>
+  <a href="#search-youtube-and-tiktok"><img src="https://img.shields.io/badge/searches-YouTube%20%2B%20TikTok-111111?style=flat-square" alt="Searches YouTube and TikTok"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT license"></a>
+</p>
 
 Claude reads what was said, looks at the frames that matter, and tells you which is which. It works on videos without captions too, by transcribing the audio on your computer.
 
@@ -8,7 +18,9 @@ Claude reads what was said, looks at the frames that matter, and tells you which
 /plugin install watch-youtube --marketplace atlassaner/watch-youtube
 ```
 
-[Example](#example) · [Search](#search-youtube-and-tiktok) · [Install](#install) · [How it works](#how-it-works) · [Test results](#test-results) · [Limits](#limits)
+<p align="center">
+  <a href="#example">Example</a> · <a href="#search-youtube-and-tiktok">Search</a> · <a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#test-results">Test results</a> · <a href="#limits">Limits</a>
+</p>
 
 ## Example
 
