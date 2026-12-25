@@ -98,7 +98,7 @@ Each question went to a fresh Claude Code agent (Opus 5.6), once with the skill 
 
 What the skill adds is a repeatable routine: the same steps each time, clear sourcing, tool checks, and transcription that works when captions don't exist. In the no-captions test, speech recognition heard "Robespierre" as "rubbish there"; Claude caught it and corrected the quote from the text on screen.
 
-**Transcription accuracy:** on that recording, made in the early 1900s, the default model got 14% of words wrong (22 of 155), measured against the speech text shown in the video. The smaller `base` model got 26% wrong.
+**Transcription accuracy:** on that recording, made in the early 1900s, the default model got 14% of words wrong (22 of 155), measured against the speech text shown in the video. The smaller `base` model got 26% wrong, and the larger `turbo` model 9% (a 1.6 GB download, used with `transcribe ID turbo`). Words the models added in the silence after the speech aren't counted.
 
 The figures with the skill are from the current version. An earlier round passed the same checks, but the agents could see the names of the check files, so those runs were repeated. The questions and checks are in [`evals/`](evals).
 
