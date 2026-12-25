@@ -78,7 +78,8 @@ def ytdlp(*args):
 def pick(subs, auto, lang):
     """Original language first. Auto tracks without -orig may be machine translations."""
     same = lambda tracks: next((k for k in tracks if lang and k.split("-")[0] == lang.split("-")[0]), None)
-    orig = next((k for k in auto if k.endswith("-orig")), None)
+    origs = [k for k in auto if k.endswith("-orig")]  # dubbed videos have one per dub
+    orig = same(origs) or next(iter(origs), None)
     if same(subs): return same(subs), "manual"
     if orig or same(auto): return orig or same(auto), "auto"
     return next(iter(subs), None), "manual"
@@ -191,6 +192,7 @@ def selftest():
     assert compact(cues(v)) == "[0:01] hi there\n[1:00:05] end"
     assert compact(cues(v), 0).startswith("[0:01] hi\n[0:02] there")
     assert pick({"en": 1}, {"es-orig": 1, "en": 1}, "es") == ("es-orig", "auto")  # not the translation
+    assert pick({}, {"ar-orig": 1, "en-orig": 1}, "en-US") == ("en-orig", "auto")  # not a dub
     assert pick({"fr": 1}, {}, None) == ("fr", "manual")
     assert pick({}, {}, None)[0] is None
 

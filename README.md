@@ -1,6 +1,6 @@
 # watch-youtube
 
-**Ask Claude Code about any YouTube video, and get an answer with timestamps you can check.**
+**Ask Claude Code about any YouTube video, and get an answer with timestamps you can check. Or search YouTube and TikTok by keyword, and get a spreadsheet.**
 
 Claude reads what was said, looks at the frames that matter, and tells you which is which. It works on videos without captions too, by transcribing the audio on your computer.
 
@@ -8,7 +8,7 @@ Claude reads what was said, looks at the frames that matter, and tells you which
 /plugin install watch-youtube --marketplace atlassaner/watch-youtube
 ```
 
-[Example](#example) · [Install](#install) · [How it works](#how-it-works) · [Test results](#test-results) · [Limits](#limits)
+[Example](#example) · [Search](#search-youtube-and-tiktok) · [Install](#install) · [How it works](#how-it-works) · [Test results](#test-results) · [Limits](#limits)
 
 ## Example
 
@@ -33,6 +33,34 @@ More things to try:
 - `what settings does he change in this tutorial, and to what?`
 - `does she ever mention pricing? quote it with the time`
 
+## Search YouTube and TikTok
+
+> **You:** find 5 YouTube videos about cold brew, with likes and dates
+
+| # | title | author | views | likes | date |
+|---|---|---|---|---|---|
+| 1 | [Everything I Learned About Cold Brew Coffee](https://www.youtube.com/watch?v=AB0QLjroFss) | James Hoffmann | 1129960 | 26178 | 2025-10-01 |
+| 2 | [The Easiest Cold Brew Ever: 2 Ways](https://www.youtube.com/watch?v=v_qHWgmsPrw) | Joshua Weissman | 4782959 | 113904 | 2018-09-23 |
+| 3 | [The easiest cold brew to make (two methods)](https://www.youtube.com/watch?v=RPvCXn3_tps) | Josue Flores | 73623 | 2619 | 2023-03-12 |
+| 4 | [How to: Three Ways to Cold Brew Coffee](https://www.youtube.com/watch?v=An6LvWQuj_8) | Starbucks Coffee | 5254018 | | 2017-06-01 |
+| 5 | [Iced Coffee vs Cold Brew: What's the REAL difference?](https://www.youtube.com/watch?v=GrAZrB3o8oU) | Keen On Coffee | 135207 | 1749 | 2025-02-15 |
+
+That is real output from December 2026. The empty cell is a video with no like count available: missing values stay empty, never 0.
+
+The full results go to a CSV that opens in Excel or Google Sheets, with the same columns for both platforms: platform, keyword, rank, title, author, link, date, duration, views, likes, comments, shares, saves, music, hashtags, and when and how the search was run. Ask for more and it adds new videos without repeats. Ask about any YouTube result and Claude goes on to watch it.
+
+| | YouTube, fast (default) | YouTube, with details | TikTok |
+|---|---|---|---|
+| Time | 10 results in about 7 s | 5 results in about 26 s | About 12 videos per scroll |
+| Title, author, link, duration, views | Yes | Yes | Yes |
+| Likes, comments, date, hashtags | No | Yes | Yes |
+| Music | No | Rarely | Yes |
+| Shares, saves | No | No | Yes |
+
+**TikTok needs two things:** the [Claude in Chrome](https://claude.com/chrome) extension, and Chrome logged in to TikTok. Claude asks before opening it, scrolls the normal search page and keeps only public video details. It doesn't read cookies or passwords, and it stops at a login page or CAPTCHA. Without the extension you still get the YouTube results.
+
+Automated collection may break TikTok's terms and put the account at risk, so consider using a secondary account.
+
 ## Install
 
 In Claude Code 2.1.275 or later:
@@ -50,7 +78,7 @@ On older versions, send these as two separate prompts:
 /plugin install watch-youtube@watch-youtube
 ```
 
-Then paste a YouTube link. If a tool is missing, Claude shows you what it needs and asks before installing anything:
+Then paste a YouTube link, or ask for videos about something. If a tool is missing, Claude shows you what it needs and asks before installing anything:
 
 | Tool | Needed for |
 |---|---|
@@ -71,7 +99,7 @@ Python and Node are the two you may have to install yourself.
 4. **No captions? It listens.** It transcribes the audio locally with Whisper.
 5. **Honest sourcing.** Answers separate what was heard from what was seen, and say when only part of the video was checked.
 
-Downloads stay in `.cache/yt/` in the folder you're working in. Delete it whenever you like.
+Downloads and search results stay in `.cache/` in the folder you're working in. Delete it whenever you like.
 
 You can also run the script by itself, from `skills/watch-youtube/scripts/`:
 
@@ -81,6 +109,7 @@ python yt.py get URL                    # title, chapters, transcript
 python yt.py text ID 3:35 4:30          # one section, line by line
 python yt.py frames ID 3:48 4:06 4:16   # labelled frames in one image
 python yt.py transcribe ID              # for videos without captions
+python search.py youtube "cold brew" 10 # search, saved to .cache/search/
 ```
 
 ## Test results
@@ -107,6 +136,11 @@ The figures with the skill are from the current version. An earlier round passed
 - **Noisy audio can come out as nonsense.** A radio clip from Apollo 12 was mostly wrong. Claude is told to say so instead of guessing.
 - **It sees still frames, not motion.** Something that flashes by between frames can be missed.
 - **A narrow question gets a narrow look.** Claude reads the relevant section, so it can miss a mention elsewhere. Ask it to check the whole video when that matters.
+- **Search counts are a snapshot.** They change all the time, and TikTok rounds its larger ones. Dates are in UTC.
+- **The platforms aren't directly comparable.** Views and engagement may be counted differently, and TikTok results may be personalized to your account.
+- **TikTok always shows something.** For a nonsense keyword it returned unrelated videos instead of "no results". Claude is told to check that titles fit.
+- **TikTok can change its site at any time,** which would break that part of the search until it's updated. Logged out, it showed a CAPTCHA instead of results.
+- **TikTok videos can be found, not watched.** Transcripts and frames are for YouTube only.
 - **Public videos only.** Private, age-restricted and region-locked videos usually fail, and it won't use your browser login without asking.
 - **Tested on Windows only.** macOS and Linux should work, but haven't been tried.
 
