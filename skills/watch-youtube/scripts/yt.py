@@ -1,11 +1,13 @@
 """Fetch a YouTube video's text and frames while printing as little as possible.
 
+yt.py check                   list missing tools and how to install them
 yt.py get URL                 metadata, chapters, transcript path (prints short transcripts)
 yt.py text ID START END       transcript between two times
+yt.py transcribe ID [MODEL]   make a transcript from the audio (default model: small)
 yt.py frames ID T [T ...]     labelled contact sheet(s) at the given times
 yt.py frames ID --even N      the same, at N evenly spaced times
 """
-import glob, json, os, re, shutil, subprocess, sys
+import glob, importlib.util, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.join(".cache", "yt")
 SHORT = 4000  # characters; below this, printing costs less than another step
@@ -47,7 +49,23 @@ def compact(cs, step=10):
     return "\n".join(out)
 
 
+def check():
+    pip = f'"{sys.executable}" -m pip install '
+    system = {"win32": "winget install -e --id Gyan.FFmpeg", "darwin": "brew install ffmpeg"}.get(
+        sys.platform, "sudo apt install ffmpeg (or your distro's package manager)")
+    has = lambda m: importlib.util.find_spec(m) is not None
+    rows = [("yt-dlp", has("yt_dlp"), pip + '"yt-dlp[default]"', "always"),
+            ("Node or Deno", shutil.which("node") or shutil.which("deno"), "https://nodejs.org", "always"),
+            ("Pillow", has("PIL"), pip + "pillow", "for frames"),
+            ("ffmpeg", ffmpeg(), system, "for frames and transcribing"),
+            ("faster-whisper", has("faster_whisper"), pip + "faster-whisper", "only for videos without captions")]
+    missing = [f"MISSING {name} ({why}): {how}" for name, ok, how, why in rows if not ok]
+    print("\n".join(missing) or "all tools found")
+
+
 def ytdlp(*args):
+    if importlib.util.find_spec("yt_dlp") is None:
+        sys.exit("yt-dlp is missing; run: yt.py check")
     cmd = [sys.executable, "-m", "yt_dlp", "--no-playlist", "-q", "--no-warnings"]
     if shutil.which("node"):
         cmd += ["--js-runtimes", "node"]
@@ -57,31 +75,42 @@ def ytdlp(*args):
     return r.stdout
 
 
+def pick(subs, auto, lang):
+    """Original language first. Auto tracks without -orig may be machine translations."""
+    same = lambda tracks: next((k for k in tracks if lang and k.split("-")[0] == lang.split("-")[0]), None)
+    orig = next((k for k in auto if k.endswith("-orig")), None)
+    if same(subs): return same(subs), "manual"
+    if orig or same(auto): return orig or same(auto), "auto"
+    return next(iter(subs), None), "manual"
+
+
+def save(d, cs, label):
+    text = compact(cs)
+    if len(text) <= SHORT:
+        text = compact(cs, 0)  # short enough to time every line
+    json.dump(cs, open(d + "/cues.json", "w"))
+    open(d + "/transcript.txt", "w", encoding="utf-8").write(text)
+    print(f"{label}, {len(text)} chars: {d}/transcript.txt")
+    if len(text) <= SHORT:
+        print(text)
+
+
 def get(url):
     info = json.loads(ytdlp("-J", "--skip-download", url))
     d = os.path.join(ROOT, info["id"])
     os.makedirs(d, exist_ok=True)
-    subs, auto = info.get("subtitles") or {}, info.get("automatic_captions") or {}
-    lang = info.get("language") or "en"
-    match = lambda tracks: next((k for k in tracks if k.split("-")[0] == lang.split("-")[0]), None)
-    key, kind = (match(subs), "manual") if match(subs) else (match(auto), "auto")
+    subs, auto = {k: v for k, v in (info.get("subtitles") or {}).items() if k != "live_chat"}, info.get("automatic_captions") or {}
+    key, kind = pick(subs, auto, info.get("language"))
     print(f"{info['title']} | {info.get('channel')} | {fmt(info['duration'] or 0)} | id {info['id']}")
     print("; ".join(f"{fmt(c['start_time'])} {c['title']}" for c in info.get("chapters") or []) or "no chapters")
     if not key:
-        print("NO CAPTIONS in", lang)
+        print("NO CAPTIONS. To transcribe the audio: yt.py transcribe", info["id"])
         return
     if not glob.glob(d + "/v.*.vtt"):
         ytdlp("--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", key,
               "--sub-format", "vtt", "-o", d + "/v.%(ext)s", url)
     cs = cues(open(glob.glob(d + "/v.*.vtt")[0], encoding="utf-8").read())
-    json.dump(cs, open(d + "/cues.json", "w"))
-    text = compact(cs)
-    if len(text) <= SHORT:
-        text = compact(cs, 0)  # short enough to time every line
-    open(d + "/transcript.txt", "w", encoding="utf-8").write(text)
-    print(f"{kind} captions ({key}), {len(text)} chars: {d}/transcript.txt")
-    if len(text) <= SHORT:
-        print(text)
+    save(d, cs, f"{kind} captions ({key})")
 
 
 def text(vid, a, b):
@@ -92,10 +121,34 @@ def text(vid, a, b):
 def ffmpeg():
     found = shutil.which("ffmpeg") or next(iter(glob.glob(os.path.expandvars(
         r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\*FFmpeg*\*\bin\ffmpeg.exe"))), None)
-    return found or sys.exit("ffmpeg not found")
+    return found
+
+
+def transcribe(vid, model="small"):
+    if not ffmpeg() or importlib.util.find_spec("faster_whisper") is None:
+        sys.exit("ffmpeg or faster-whisper is missing; run: yt.py check")
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    import numpy as np
+    from faster_whisper import WhisperModel
+    d = os.path.join(ROOT, vid)
+    if not glob.glob(d + "/audio.*"):
+        ytdlp("-f", "ba/b", "-o", d + "/audio.%(ext)s", "https://www.youtube.com/watch?v=" + vid)
+    # ffmpeg decodes, because faster-whisper's own decoder breaks with some PyAV versions
+    r = subprocess.run([ffmpeg(), "-v", "error", "-i", glob.glob(d + "/audio.*")[0],
+                        "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True)
+    if r.returncode:
+        sys.exit("ffmpeg failed: " + r.stderr.decode(errors="replace")[-400:])
+    audio = np.frombuffer(r.stdout, np.int16).astype(np.float32) / 32768
+    segments, info = WhisperModel(model, device="cpu", compute_type="int8").transcribe(audio)
+    cs = [(s.start, s.text.strip()) for s in segments]
+    if not cs:
+        sys.exit("no speech found")
+    save(d, cs, f"whisper {model} transcript ({info.language}, {info.language_probability:.0%} sure)")
 
 
 def frames(vid, times):
+    if not ffmpeg() or importlib.util.find_spec("PIL") is None:
+        sys.exit("ffmpeg or Pillow is missing; run: yt.py check")
     from PIL import Image, ImageDraw, ImageFont
     d = os.path.join(ROOT, vid)
     if not glob.glob(d + "/video.*"):
@@ -137,12 +190,17 @@ def selftest():
     assert cues(v) == [(1.0, "hi"), (2.0, "there"), (3605.0, "end")]
     assert compact(cues(v)) == "[0:01] hi there\n[1:00:05] end"
     assert compact(cues(v), 0).startswith("[0:01] hi\n[0:02] there")
+    assert pick({"en": 1}, {"es-orig": 1, "en": 1}, "es") == ("es-orig", "auto")  # not the translation
+    assert pick({"fr": 1}, {}, None) == ("fr", "manual")
+    assert pick({}, {}, None)[0] is None
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     cmd, *args = sys.argv[1:] or ["help"]
     if cmd == "get" and args: get(args[0])
+    elif cmd == "check": check()
+    elif cmd == "transcribe" and args: transcribe(*args[:2])
     elif cmd == "text" and len(args) == 3: text(*args)
     elif cmd == "frames" and len(args) > 1: frames(args[0], args[1:])
     elif cmd == "selftest": selftest()

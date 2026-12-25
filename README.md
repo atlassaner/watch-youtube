@@ -1,27 +1,115 @@
 # watch-youtube
 
-A Claude Code skill that answers questions about YouTube videos from both the transcript and what is shown on screen, while keeping token usage low.
+**Ask Claude Code about any YouTube video, and get an answer with timestamps you can check.**
+
+Claude reads what was said, looks at the frames that matter, and tells you which is which. It works on videos without captions too, by transcribing the audio on your computer.
+
+```
+/plugin install watch-youtube --marketplace atlassaner/watch-youtube
+```
+
+[Example](#example) · [Install](#install) · [How it works](#how-it-works) · [Test results](#test-results) · [Limits](#limits)
+
+## Example
+
+> **You:** can you watch https://www.youtube.com/watch?v=aircAruvnKk and tell me what the network diagram looks like on screen when he introduces the layers? how many neurons per layer, and when does it show up
+
+> **Claude:** The network has four layers: **784 → 16 → 16 → 10** neurons. In the "Introducing layers" section, the diagram builds up from about **3:45**, and all four layers are on screen by **3:47**.
+>
+> | Layer | Neurons | On screen |
+> |---|---|---|
+> | Input (left) | 784 | Only 16 circles are drawn, 8 above and 8 below a "⋮", with a brace labelled "784" |
+> | Hidden 1 | 16 | All 16 drawn |
+> | Hidden 2 | 16 | All 16 drawn |
+> | Output (right) | 10 | All 10 drawn, labelled 0–9 from top to bottom |
+>
+> **[4:14–4:20]** He says he chose "two hidden layers, each one with 16 neurons". […]
+
+That is a real answer from the tests below, shortened. The video is [3Blue1Brown's introduction to neural networks](https://www.youtube.com/watch?v=aircAruvnKk).
+
+More things to try:
+
+- Paste a link by itself for a short summary with key moments.
+- `what settings does he change in this tutorial, and to what?`
+- `does she ever mention pricing? quote it with the time`
 
 ## Install
 
-```
-git clone https://github.com/atlassaner/watch-youtube ~/.claude/skills/watch-youtube
-pip install "yt-dlp[default]" pillow
-```
-
-You also need [ffmpeg](https://ffmpeg.org/download.html) and a JavaScript runtime for `yt-dlp` (Node or Deno). `faster-whisper` is optional, for videos without captions.
-
-## Use
-
-Paste a YouTube link in Claude Code and ask about it, or run `/watch-youtube`.
-
-The script also works alone. It saves files to `.cache/yt/` in the current folder:
+In Claude Code 2.1.275 or later:
 
 ```
-python scripts/yt.py get URL
-python scripts/yt.py text ID 3:35 4:30
-python scripts/yt.py frames ID 3:48 4:06
-python scripts/yt.py selftest
+/plugin install watch-youtube --marketplace atlassaner/watch-youtube
 ```
 
-Test cases are in `evals/`.
+On older versions, send these as two separate prompts:
+
+```
+/plugin marketplace add atlassaner/watch-youtube
+```
+```
+/plugin install watch-youtube@watch-youtube
+```
+
+Then paste a YouTube link. If a tool is missing, Claude shows you what it needs and asks before installing anything:
+
+| Tool | Needed for |
+|---|---|
+| Python, and Node or Deno | Everything |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Everything |
+| [ffmpeg](https://ffmpeg.org) and Pillow | Looking at frames |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and ffmpeg | Videos without captions only. The first use also downloads a speech model of about 460 MB. |
+
+Python and Node are the two you may have to install yourself.
+
+**Update:** `/plugin marketplace update watch-youtube` · **Remove:** `/plugin uninstall watch-youtube@watch-youtube`
+
+## How it works
+
+1. **Captions first.** It gets the title, chapters and captions in the video's original language, not a machine translation.
+2. **Only the part you asked about.** A question about one moment reads that section. A summary reads the whole transcript.
+3. **Frames on purpose.** It uses the transcript to choose moments, then tiles up to 15 labelled frames into one image.
+4. **No captions? It listens.** It transcribes the audio locally with Whisper.
+5. **Honest sourcing.** Answers separate what was heard from what was seen, and say when only part of the video was checked.
+
+Downloads stay in `.cache/yt/` in the folder you're working in. Delete it whenever you like.
+
+You can also run the script by itself, from `skills/watch-youtube/scripts/`:
+
+```
+python yt.py check                      # what's missing, and how to install it
+python yt.py get URL                    # title, chapters, transcript
+python yt.py text ID 3:35 4:30          # one section, line by line
+python yt.py frames ID 3:48 4:06 4:16   # labelled frames in one image
+python yt.py transcribe ID              # for videos without captions
+```
+
+## Test results
+
+Each question went to a fresh Claude Code agent (Opus 5.6), once with the skill and once without, using the same model, tools and instructions. The pass/fail checks were written before the runs, and timestamps were compared with the captions and video frames.
+
+| Question | Checks passed, with / without | Tokens, with / without | Time, with / without |
+|---|---|---|---|
+| Summarize a 19-second video | 5 of 5 / 5 of 5 | 75.7k / 76.9k | 76 s / 46 s |
+| Describe a diagram in a 19-minute video | 5 of 5 / 5 of 5 | 92.9k / 96.3k | 173 s / 108 s |
+| Summarize a video that doesn't exist | 3 of 3 / 3 of 3 | 75.0k / 73.9k | 21 s / 27 s |
+| Key lines of a speech with no captions | 4 of 4 / not run | 80.9k / not run | 196 s / not run |
+
+**What this shows:** on these questions, Claude without the skill was just as accurate. The skill used slightly fewer tokens on the two real videos and took longer on both. With one run per question, differences this small could be chance. Token counts include everything an agent loads at start-up, which is most of each total.
+
+What the skill adds is a repeatable routine: the same steps each time, clear sourcing, tool checks, and transcription that works when captions don't exist. In the no-captions test, speech recognition heard "Robespierre" as "rubbish there"; Claude caught it and corrected the quote from the text on screen.
+
+**Transcription accuracy:** on that recording, made in the early 1900s, the default model got 14% of words wrong (22 of 155), measured against the speech text shown in the video. The smaller `base` model got 26% wrong.
+
+The figures with the skill are from the current version. An earlier round passed the same checks, but the agents could see the names of the check files, so those runs were repeated. The questions and checks are in [`evals/`](evals).
+
+## Limits
+
+- **Noisy audio can come out as nonsense.** A radio clip from Apollo 12 was mostly wrong. Claude is told to say so instead of guessing.
+- **It sees still frames, not motion.** Something that flashes by between frames can be missed.
+- **A narrow question gets a narrow look.** Claude reads the relevant section, so it can miss a mention elsewhere. Ask it to check the whole video when that matters.
+- **Public videos only.** Private, age-restricted and region-locked videos usually fail, and it won't use your browser login without asking.
+- **Tested on Windows only.** macOS and Linux should work, but haven't been tried.
+
+## License
+
+[MIT](LICENSE)

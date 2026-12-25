@@ -1,0 +1,9 @@
+{
+  "name": "watch-youtube",
+  "version": "1.0.0",
+  "description": "Ask about any YouTube video: Claude reads the transcript and looks at the frames that matter, with timestamps.",
+  "author": { "name": "atlassaner", "url": "https://github.com/atlassaner" },
+  "repository": "https://github.com/atlassaner/watch-youtube",
+  "license": "MIT",
+  "keywords": ["youtube", "video", "transcript", "frames", "summarize"]
+}

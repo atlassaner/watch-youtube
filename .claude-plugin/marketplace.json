@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "watch-youtube",
+  "description": "Ask about any YouTube video in Claude Code.",
+  "owner": { "name": "atlassaner", "url": "https://github.com/atlassaner" },
+  "plugins": [
+    {
+      "name": "watch-youtube",
+      "source": "./",
+      "description": "Ask about any YouTube video: Claude reads the transcript and looks at the frames that matter, with timestamps.",
+      "category": "productivity",
+      "license": "MIT"
+    }
+  ]
+}
